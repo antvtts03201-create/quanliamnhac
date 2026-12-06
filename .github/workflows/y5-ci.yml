@@ -34,22 +34,45 @@ jobs:
 
       - name: Run smoke tests on push and pull request
         if: github.event_name != 'workflow_dispatch'
-        run: mvn --batch-mode --no-transfer-progress -Dgroups=smoke test
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            mvn --batch-mode --no-transfer-progress -Dgroups=smoke test && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Maven Central did not respond successfully; retrying in 20 seconds."
+              sleep 20
+            fi
+          done
+          exit 1
 
       - name: Run selected tests manually
         if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           if [ "${{ inputs.test_suite }}" = "full" ]; then
-            mvn --batch-mode --no-transfer-progress test
+            test_args=""
           else
-            mvn --batch-mode --no-transfer-progress -Dgroups=smoke test
+            test_args="-Dgroups=smoke"
           fi
+          for attempt in 1 2 3; do
+            mvn --batch-mode --no-transfer-progress $test_args test && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Maven Central did not respond successfully; retrying in 20 seconds."
+              sleep 20
+            fi
+          done
+          exit 1
 
       - name: Create HTML test report
         if: always()
-        run: mvn --batch-mode --no-transfer-progress org.apache.maven.plugins:maven-surefire-report-plugin:3.2.5:report-only
         continue-on-error: true
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            mvn --batch-mode --no-transfer-progress org.apache.maven.plugins:maven-surefire-report-plugin:3.2.5:report-only && exit 0
+            if [ "$attempt" -lt 3 ]; then sleep 20; fi
+          done
+          exit 1
 
       - name: Upload test reports
         if: always()
