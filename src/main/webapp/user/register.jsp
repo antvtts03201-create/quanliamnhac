@@ -1,5 +1,7 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 
 <!DOCTYPE html>
 <html>
@@ -216,13 +218,17 @@
     <div class="title">🎧 Music Web</div>
     <div class="subtitle">Tạo tài khoản để bắt đầu nghe nhạc</div>
 
+    <c:if test="${not empty message}">
+        <div class="form-message" role="alert"><c:out value="${message}" /></div>
+    </c:if>
+
     <!-- FORM (GIỮ NGUYÊN LOGIC) -->
     <form action="${pageContext.request.contextPath}/register"
           method="post">
 
         <div class="input-box">
             <span>👤</span>
-            <input name="username" placeholder="Tên đăng nhập" required>
+            <input name="username" value="${fn:escapeXml(formUsername)}" placeholder="Tên đăng nhập" required>
         </div>
 
         <div class="input-box">
@@ -232,12 +238,12 @@
 
         <div class="input-box">
             <span>🧑</span>
-            <input name="fullname" placeholder="Họ và tên" required>
+            <input name="fullname" value="${fn:escapeXml(formFullname)}" placeholder="Họ và tên" required>
         </div>
 
         <div class="input-box">
             <span>📧</span>
-            <input name="email" placeholder="Email" required>
+            <input name="email" value="${fn:escapeXml(formEmail)}" placeholder="Email" required>
         </div>
 
         <button type="submit">Đăng ký</button>

@@ -22,6 +22,15 @@ public class LoginServlet extends HttpServlet {
             HttpServletResponse resp)
             throws ServletException, IOException {
 
+		HttpSession session = req.getSession(false);
+		if (session != null) {
+			Object successMessage = session.getAttribute("registerSuccess");
+			if (successMessage != null) {
+				req.setAttribute("message", successMessage);
+				session.removeAttribute("registerSuccess");
+			}
+		}
+
         req.getRequestDispatcher("/user/login.jsp")
            .forward(req, resp);
     }
@@ -31,16 +40,25 @@ public class LoginServlet extends HttpServlet {
             HttpServletResponse resp)
             throws ServletException, IOException {
 
-        String username =
-                req.getParameter("username");
+        String username = req.getParameter("username");
+        username = username == null ? null : username.trim();
 
         String password =
                 req.getParameter("password");
 
-        User user = dao.findByUsername(username);
+        User user = (username == null || username.isEmpty())
+                ? null : dao.findByUsername(username);
 
-        if (user != null &&
-            BCrypt.checkpw(password, user.getPassword())) {
+        boolean passwordMatches = false;
+        if (user != null && password != null && user.getPassword() != null) {
+            try {
+                passwordMatches = BCrypt.checkpw(password, user.getPassword());
+            } catch (IllegalArgumentException ignored) {
+                // Tài khoản cũ có mật khẩu chưa được băm sẽ bị từ chối an toàn.
+            }
+        }
+
+        if (passwordMatches) {
 
             HttpSession session = req.getSession();
             session.setAttribute("user", user);
@@ -48,8 +66,8 @@ public class LoginServlet extends HttpServlet {
             resp.sendRedirect(req.getContextPath() + "/home");
 
         } else {
-            req.setAttribute("error", "Sai tài khoản hoặc mật khẩu");
-            req.getRequestDispatcher("/login.jsp").forward(req, resp);
+            req.setAttribute("message", "Sai tài khoản hoặc mật khẩu!");
+            req.getRequestDispatcher("/user/login.jsp").forward(req, resp);
         }
     }
     

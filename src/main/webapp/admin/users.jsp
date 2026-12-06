@@ -619,41 +619,42 @@
   </section>
 
   <!-- ══════════ ADD USER FORM ══════════ -->
-  <div id="userFormContainer" class="form-wrapper">
+  <div id="userFormContainer" class="form-wrapper${not empty form.id ? ' open' : ''}">
     <div class="form-card">
-      <div class="form-card__title">New User Account</div>
+      <div class="form-card__title">${not empty form.id ? 'Edit User Account' : 'New User Account'}</div>
 
       <form method="post" action="${pageContext.request.contextPath}/users">
+        <input type="hidden" id="userAction" name="action" value="${not empty form.id ? 'update' : 'create'}">
         <input type="hidden" name="id" value="${form.id}">
 
         <div class="form-grid">
           <div class="form-group">
             <label for="f-username">Username</label>
-            <input type="text" id="f-username" name="username" placeholder="e.g. john_doe">
+            <input type="text" id="f-username" name="username" value="${form.username}" placeholder="e.g. john_doe" required>
           </div>
           <div class="form-group">
             <label for="f-password">Password</label>
-            <input type="password" id="f-password" name="password" placeholder="••••••••">
+            <input type="password" id="f-password" name="password" placeholder="${not empty form.id ? 'Leave blank to keep current password' : 'Enter password'}" ${empty form.id ? 'required' : ''}>
           </div>
           <div class="form-group">
             <label for="f-fullname">Full Name</label>
-            <input type="text" id="f-fullname" name="fullname" placeholder="e.g. John Doe">
+            <input type="text" id="f-fullname" name="fullname" value="${form.fullname}" placeholder="e.g. John Doe" required>
           </div>
           <div class="form-group">
             <label for="f-email">Email</label>
-            <input type="email" id="f-email" name="email" placeholder="e.g. john@example.com">
+            <input type="email" id="f-email" name="email" value="${form.email}" placeholder="e.g. john@example.com" required>
           </div>
           <div class="form-group">
             <label for="f-role">Role</label>
             <select id="f-role" name="role">
-              <option value="USER">USER</option>
-              <option value="ADMIN">ADMIN</option>
+              <option value="USER" ${form.role == 'USER' ? 'selected' : ''}>USER</option>
+              <option value="ADMIN" ${form.role == 'ADMIN' ? 'selected' : ''}>ADMIN</option>
             </select>
           </div>
         </div>
 
         <div class="form-submit">
-          <button type="submit" class="btn btn-primary btn-save">💾 Save User</button>
+          <button type="submit" id="saveUserBtn" class="btn btn-primary btn-save">💾 Save User</button>
         </div>
       </form>
     </div>

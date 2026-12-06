@@ -8,6 +8,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import Model.User;
 import auth.LoginServlet.OnlineCounter;
+import org.mindrot.jbcrypt.BCrypt;
 
 @WebServlet("/users")
 public class UserServlet extends HttpServlet {
@@ -106,8 +107,12 @@ public class UserServlet extends HttpServlet {
 			user.setUsername(
 					req.getParameter("username"));
 
-			user.setPassword(
-					req.getParameter("password"));
+			String password = req.getParameter("password");
+			if (password == null || password.isBlank()) {
+				resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Password is required");
+				return;
+			}
+			user.setPassword(BCrypt.hashpw(password, BCrypt.gensalt()));
 
 			user.setFullname(
 					req.getParameter("fullname"));
@@ -129,8 +134,10 @@ public class UserServlet extends HttpServlet {
 			user.setUsername(
 					req.getParameter("username"));
 
-			user.setPassword(
-					req.getParameter("password"));
+			String password = req.getParameter("password");
+			if (password != null && !password.isBlank()) {
+				user.setPassword(BCrypt.hashpw(password, BCrypt.gensalt()));
+			}
 
 			user.setFullname(
 					req.getParameter("fullname"));
