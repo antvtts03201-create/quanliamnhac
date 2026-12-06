@@ -1,0 +1,87 @@
+name: Y5 CI
+
+on:
+  push:
+    branches: [main, y5-github-actions]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      test_suite:
+        description: Test group to run
+        required: true
+        type: choice
+        options:
+          - smoke
+          - full
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Run smoke tests on push and pull request
+        if: github.event_name != 'workflow_dispatch'
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            mvn --batch-mode --no-transfer-progress -Dgroups=smoke test && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Maven Central did not respond successfully; retrying in 20 seconds."
+              sleep 20
+            fi
+          done
+          exit 1
+
+      - name: Run selected tests manually
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          if [ "${{ inputs.test_suite }}" = "full" ]; then
+            test_args=""
+          else
+            test_args="-Dgroups=smoke"
+          fi
+          for attempt in 1 2 3; do
+            mvn --batch-mode --no-transfer-progress $test_args test && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Maven Central did not respond successfully; retrying in 20 seconds."
+              sleep 20
+            fi
+          done
+          exit 1
+
+      - name: Create Surefire HTML report
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            mvn --batch-mode --no-transfer-progress org.apache.maven.plugins:maven-surefire-report-plugin:3.2.5:report-only && exit 0
+            if [ "$attempt" -lt 3 ]; then sleep 20; fi
+          done
+          exit 1
+
+      - name: Upload Extent and JUnit reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: y5-test-reports
+          path: |
+            target/extent-reports/extent-report.html
+            target/site/surefire-report.html
+            target/surefire-reports/
+          if-no-files-found: warn
+          retention-days: 14
